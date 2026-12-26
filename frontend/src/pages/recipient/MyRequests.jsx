@@ -11,6 +11,7 @@ export default function MyRequests({ completedOnly = false }) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [pickupCodes, setPickupCodes] = useState({})
+  const [deliveryCodes, setDeliveryCodes] = useState({})
   const toast = useToast()
 
   const load = () => {
@@ -60,7 +61,10 @@ export default function MyRequests({ completedOnly = false }) {
 
   const refreshDeliveryOtp = async (request) => {
     try {
-      await requestService.refreshDeliveryOtp(request.id)
+      const refreshed = await requestService.refreshDeliveryOtp(request.id)
+      if (refreshed?.deliveryOtp) {
+        setDeliveryCodes((current) => ({ ...current, [request.id]: refreshed.deliveryOtp }))
+      }
       toast.success('A new delivery code was generated and sent to you')
       load()
     } catch (error) {
@@ -132,10 +136,10 @@ export default function MyRequests({ completedOnly = false }) {
                 {r.volunteerName && (
                   <p className="text-xs text-[#4F7957]">Assigned Volunteer: <strong>{r.volunteerName}</strong></p>
                 )}
-                {r.deliveryOtp && r.status === 'PICKED_UP' && (
+                {(deliveryCodes[r.id] || r.deliveryOtp) && r.status === 'PICKED_UP' && (
                   <div className="space-y-1">
                     <p className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFEBDD] px-3 py-1 text-xs font-semibold text-[#234B36]">
-                      <KeyRound size={13} /> Delivery OTP (share on arrival): <span className="tracking-widest font-mono">{r.deliveryOtp}</span>
+                      <KeyRound size={13} /> Delivery OTP (share on arrival): <span className="tracking-widest font-mono">{deliveryCodes[r.id] || r.deliveryOtp}</span>
                     </p>
                     {r.status === 'PICKED_UP' && (!r.deliveryOtpExpiresAt || new Date(r.deliveryOtpExpiresAt).getTime() <= Date.now()) && (
                       <button onClick={() => refreshDeliveryOtp(r)} className="block text-xs font-semibold text-[#4F7957] underline">

@@ -28,10 +28,10 @@ public class VolunteerAssignment {
   @Column(name = "volunteer_decline_count", nullable = false)
   private int volunteerDeclineCount;
 
-  @Column(name = "pickup_otp", nullable = false)
+  @Column(name = "pickup_otp")
   private String pickupOtp;
 
-  @Column(name = "delivery_otp", nullable = false)
+  @Column(name = "delivery_otp")
   private String deliveryOtp;
 
   @Column(name = "pickup_otp_expires_at")
@@ -60,6 +60,21 @@ public class VolunteerAssignment {
 
   @Column(name = "otp_locked_until")
   private Instant otpLockedUntil;
+
+  @Column(name = "pickup_otp_hash")
+  private String pickupOtpHash;
+
+  @Column(name = "delivery_otp_hash")
+  private String deliveryOtpHash;
+
+  @Column(name = "tracking_active", nullable = false)
+  private boolean trackingActive;
+
+  @Column(name = "tracking_started_at")
+  private Instant trackingStartedAt;
+
+  @Column(name = "tracking_stopped_at")
+  private Instant trackingStoppedAt;
 
   private String notes;
 
@@ -105,6 +120,16 @@ public class VolunteerAssignment {
   public void setDeliveryAttemptCount(int deliveryAttemptCount) { this.deliveryAttemptCount = deliveryAttemptCount; }
   public Instant getOtpLockedUntil() { return otpLockedUntil; }
   public void setOtpLockedUntil(Instant otpLockedUntil) { this.otpLockedUntil = otpLockedUntil; }
+  public String getPickupOtpHash() { return pickupOtpHash; }
+  public void setPickupOtpHash(String pickupOtpHash) { this.pickupOtpHash = pickupOtpHash; }
+  public String getDeliveryOtpHash() { return deliveryOtpHash; }
+  public void setDeliveryOtpHash(String deliveryOtpHash) { this.deliveryOtpHash = deliveryOtpHash; }
+  public boolean isTrackingActive() { return trackingActive; }
+  public void setTrackingActive(boolean trackingActive) { this.trackingActive = trackingActive; }
+  public Instant getTrackingStartedAt() { return trackingStartedAt; }
+  public void setTrackingStartedAt(Instant trackingStartedAt) { this.trackingStartedAt = trackingStartedAt; }
+  public Instant getTrackingStoppedAt() { return trackingStoppedAt; }
+  public void setTrackingStoppedAt(Instant trackingStoppedAt) { this.trackingStoppedAt = trackingStoppedAt; }
   public String getNotes() { return notes; }
   public void setNotes(String notes) { this.notes = notes; }
   public Instant getCreatedAt() { return createdAt; }

@@ -46,6 +46,15 @@ public final class DtoMapper {
       boolean includePickupOtp,
       boolean includeDeliveryOtp
   ) {
+    return toRequestView(r, assignment, null, null);
+  }
+
+  public static RequestView toRequestView(
+      DonationRequest r,
+      VolunteerAssignment assignment,
+      String pickupOtp,
+      String deliveryOtp
+  ) {
     Donation d = r.getDonation();
     User rec = r.getRecipient();
     User donor = d.getDonor();
@@ -62,11 +71,8 @@ public final class DtoMapper {
         assignment != null ? assignment.getId() : null,
         assignment != null ? assignment.getStatus() : null,
         assignment != null && assignment.getVolunteer() != null ? assignment.getVolunteer().getName() : null,
-        assignment != null && includePickupOtp
-            && ("AVAILABLE".equals(assignment.getStatus()) || "ASSIGNED".equals(assignment.getStatus()))
-            ? assignment.getPickupOtp() : null,
-        assignment != null && includeDeliveryOtp && "PICKED_UP".equals(assignment.getStatus())
-            ? assignment.getDeliveryOtp() : null,
+        pickupOtp,
+        deliveryOtp,
         assignment != null ? assignment.getPickupOtpExpiresAt() : null,
         assignment != null ? assignment.getDeliveryOtpExpiresAt() : null,
         r.getCreatedAt(), r.getUpdatedAt()
@@ -104,9 +110,8 @@ public final class DtoMapper {
         a.getVolunteer() != null ? a.getVolunteer().getId() : null,
         a.getVolunteer() != null ? a.getVolunteer().getName() : null,
         a.getStatus(),
-        includePickupOtp && ("AVAILABLE".equals(a.getStatus()) || "ASSIGNED".equals(a.getStatus()))
-            ? a.getPickupOtp() : null,
-        includeDeliveryOtp && "PICKED_UP".equals(a.getStatus()) ? a.getDeliveryOtp() : null,
+        null,
+        null,
         a.getPickupConfirmedAt(), a.getDeliveredAt(), a.getCompletedAt(),
         a.getNotes(), a.getCreatedAt(), a.getUpdatedAt()
     );

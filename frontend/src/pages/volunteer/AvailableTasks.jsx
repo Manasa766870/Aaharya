@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   MapPin, ArrowRight, Truck, Route, Clock, Package, ShieldAlert,
-  Navigation, RefreshCw, AlertCircle, CheckCircle2, Info,
+  Navigation, RefreshCw, AlertCircle, CheckCircle2, Info, Search, X,
 } from 'lucide-react'
 import Loader from '../../components/common/Loader'
 import ActionModal from '../../components/common/ActionModal'
@@ -21,6 +21,9 @@ export default function AvailableTasks() {
   const [acceptTarget, setAcceptTarget] = useState(null)
   const [declineTarget, setDeclineTarget] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const [sortBy, setSortBy] = useState('deadline')
   const toast = useToast()
   const navigate = useNavigate()
 
@@ -39,6 +42,46 @@ export default function AvailableTasks() {
   useEffect(() => {
     load()
   }, [])
+
+  const categories = useMemo(
+    () => [...new Set(items.map((item) => item.category).filter(Boolean))]
+      .sort((first, second) => first.localeCompare(second)),
+    [items]
+  )
+
+  const filteredItems = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase()
+    return items
+      .filter((item) => {
+        if (category && item.category !== category) return false
+        if (!query) return true
+        const searchable = [
+          item.donationTitle,
+          item.category,
+          item.donorName,
+          item.recipientName,
+          item.pickupAddress,
+          item.deliveryAddress,
+          item.donorCity,
+          item.recipientCity,
+        ].filter(Boolean).join(' ').toLocaleLowerCase()
+        return searchable.includes(query)
+      })
+      .sort((first, second) => {
+        if (sortBy === 'quantity') return Number(second.quantity || 0) - Number(first.quantity || 0)
+        const firstDeadline = Date.parse(first.collectionDeadline)
+        const secondDeadline = Date.parse(second.collectionDeadline)
+        if (Number.isNaN(firstDeadline)) return Number.isNaN(secondDeadline) ? 0 : 1
+        if (Number.isNaN(secondDeadline)) return -1
+        return firstDeadline - secondDeadline
+      })
+  }, [items, search, category, sortBy])
+
+  const clearFilters = () => {
+    setSearch('')
+    setCategory('')
+    setSortBy('deadline')
+  }
 
   const confirmAccept = async () => {
     if (!acceptTarget) return
@@ -104,6 +147,53 @@ export default function AvailableTasks() {
         </div>
       )}
 
+      {!loading && items.length > 0 && (
+        <section className="card p-4 sm:p-5" aria-label="Filter delivery opportunities">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-display text-base font-bold text-[#234B36]">Find a delivery that fits</p>
+              <p className="mt-0.5 text-xs text-[#788078]">
+                {filteredItems.length} of {items.length} open {items.length === 1 ? 'opportunity' : 'opportunities'}
+              </p>
+            </div>
+            {(search || category || sortBy !== 'deadline') && (
+              <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F7957] hover:text-[#234B36]">
+                <X size={14} /> Clear filters
+              </button>
+            )}
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(15rem,1.5fr)_minmax(10rem,1fr)_minmax(10rem,1fr)]">
+            <label className="relative">
+              <span className="sr-only">Search deliveries</span>
+              <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#788078]" />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="input-field pl-10"
+                placeholder="Search food, donor, recipient, or area"
+              />
+            </label>
+            <label>
+              <span className="sr-only">Filter by food category</span>
+              <select value={category} onChange={(event) => setCategory(event.target.value)} className="input-field">
+                <option value="">All food categories</option>
+                {categories.map((itemCategory) => (
+                  <option key={itemCategory} value={itemCategory}>{itemCategory}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Sort delivery opportunities</span>
+              <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="input-field">
+                <option value="deadline">Sort: Soonest pickup</option>
+                <option value="quantity">Sort: Largest quantity</option>
+              </select>
+            </label>
+          </div>
+        </section>
+      )}
+
       {loading ? (
         <Loader label="Checking open opportunities…" />
       ) : items.length === 0 ? (
@@ -114,9 +204,18 @@ export default function AvailableTasks() {
             Opportunities appear when a donation request is approved and matches your carrying capacity while your status is set to Available.
           </p>
         </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="card p-10 text-center space-y-3">
+          <Search size={30} className="mx-auto text-[#A9BFA5]" />
+          <div>
+            <p className="font-display text-base font-bold text-[#234B36]">No deliveries match those filters</p>
+            <p className="mt-1 text-sm text-[#788078]">Try another search or show every available opportunity.</p>
+          </div>
+          <button type="button" onClick={clearFilters} className="btn-secondary mx-auto text-sm">Show all deliveries</button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          {items.map((a) => {
+          {filteredItems.map((a) => {
             const hasCoords = a.pickupLatitude != null && a.pickupLongitude != null
               && a.recipientLatitude != null && a.recipientLongitude != null
             const route = routes[a.id]

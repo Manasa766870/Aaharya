@@ -8,6 +8,7 @@ import com.aaharya.mapper.DtoMapper;
 import com.aaharya.repository.*;
 import com.aaharya.service.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -37,6 +38,7 @@ public class AssignmentController {
   private final DeliveryIncidentRepository incidents;
   private final FeedbackRepository feedbacks;
   private final SimpMessagingTemplate messagingTemplate;
+  private final PasswordEncoder passwordEncoder;
 
   public AssignmentController(
       VolunteerAssignmentRepository assignments,
@@ -53,7 +55,8 @@ public class AssignmentController {
       DeliveryLocationUpdateRepository locationUpdates,
       DeliveryIncidentRepository incidents,
       FeedbackRepository feedbacks,
-      SimpMessagingTemplate messagingTemplate
+      SimpMessagingTemplate messagingTemplate,
+      PasswordEncoder passwordEncoder
   ) {
     this.assignments = assignments;
     this.requests = requests;
@@ -70,6 +73,7 @@ public class AssignmentController {
     this.incidents = incidents;
     this.feedbacks = feedbacks;
     this.messagingTemplate = messagingTemplate;
+    this.passwordEncoder = passwordEncoder;
   }
 
   @GetMapping("/available")
@@ -212,7 +216,7 @@ public class AssignmentController {
         "Volunteer " + volunteer.getName() + " accepted pickup & delivery");
     notifications.notify(d.getDonor(),
         "Volunteer assigned",
-        volunteer.getName() + " will pick up " + d.getTitle() + ". Share pickup OTP: " + a.getPickupOtp(),
+        volunteer.getName() + " has accepted " + d.getTitle() + ". Share the pickup code when the volunteer arrives.",
         "INFO",
         "/dashboard/donor/tracking");
     notifications.notify(r.getRecipient(),
@@ -221,7 +225,7 @@ public class AssignmentController {
         "INFO",
         "/dashboard/recipient/tracking");
     audit.log(volunteer, "ASSIGNMENT_ACCEPTED", "ASSIGNMENT", a.getId(), "Accepted assignment for request #" + r.getId());
-    broadcastTracking(a, true);
+    broadcastTracking(a, false);
 
     return DtoMapper.toAssignmentView(a, false, false, true);
   }
@@ -287,7 +291,8 @@ public class AssignmentController {
     if (a.getOtpLockedUntil() != null && Instant.now().isBefore(a.getOtpLockedUntil())) {
       throw ApiException.badRequest("Too many OTP attempts. Try again later.");
     }
-    if (body == null || body.otp() == null || !a.getPickupOtp().equals(body.otp().trim())) {
+    if (body == null || body.otp() == null || a.getPickupOtpHash() == null
+        || !passwordEncoder.matches(body.otp().trim(), a.getPickupOtpHash())) {
       a.setPickupAttemptCount(a.getPickupAttemptCount() + 1);
       if (a.getPickupAttemptCount() >= 5) {
         a.setOtpLockedUntil(Instant.now().plusSeconds(15 * 60));
@@ -300,7 +305,11 @@ public class AssignmentController {
 
     a.setStatus("PICKED_UP");
     a.setPickupConfirmedAt(Instant.now());
-    a.setDeliveryOtp(generateOtp());
+    a.setPickupOtpHash(null);
+    a.setPickupOtp(null);
+    String deliveryOtp = generateOtp();
+    a.setDeliveryOtpHash(passwordEncoder.encode(deliveryOtp));
+    a.setDeliveryOtp(null);
     a.setDeliveryOtpExpiresAt(Instant.now().plusSeconds(settings.getInt("delivery_otp_validity_minutes", 60) * 60L));
     assignments.save(a);
 
@@ -312,11 +321,11 @@ public class AssignmentController {
     statusHistory.record(d, r, "VOLUNTEER_ASSIGNED", "PICKED_UP", volunteer, "Pickup confirmed via OTP");
     notifications.notify(r.getRecipient(),
         "Food picked up — on the way!",
-        volunteer.getName() + " has picked up " + d.getTitle() + ". Share delivery OTP: " + a.getDeliveryOtp() + " upon arrival.",
+        volunteer.getName() + " has picked up " + d.getTitle() + ". Delivery OTP: " + deliveryOtp,
         "INFO",
         "/dashboard/recipient/tracking");
     audit.log(volunteer, "PICKUP_CONFIRMED", "ASSIGNMENT", a.getId(), "Verified pickup OTP");
-    broadcastTracking(a, true);
+    broadcastTracking(a, a.isTrackingActive());
 
     return DtoMapper.toAssignmentView(a, false, false, true);
   }
@@ -341,7 +350,8 @@ public class AssignmentController {
     if (a.getOtpLockedUntil() != null && Instant.now().isBefore(a.getOtpLockedUntil())) {
       throw ApiException.badRequest("Too many OTP attempts. Try again later.");
     }
-    if (body == null || body.otp() == null || !a.getDeliveryOtp().equals(body.otp().trim())) {
+    if (body == null || body.otp() == null || a.getDeliveryOtpHash() == null
+        || !passwordEncoder.matches(body.otp().trim(), a.getDeliveryOtpHash())) {
       a.setDeliveryAttemptCount(a.getDeliveryAttemptCount() + 1);
       if (a.getDeliveryAttemptCount() >= 5) {
         a.setOtpLockedUntil(Instant.now().plusSeconds(15 * 60));
@@ -351,9 +361,13 @@ public class AssignmentController {
     }
     a.setDeliveryAttemptCount(0);
     a.setOtpLockedUntil(null);
+    a.setDeliveryOtpHash(null);
+    a.setDeliveryOtp(null);
 
     a.setStatus("DELIVERED");
     a.setDeliveredAt(Instant.now());
+    a.setTrackingActive(false);
+    a.setTrackingStoppedAt(Instant.now());
     assignments.save(a);
 
     r.setStatus("DELIVERED");
@@ -401,6 +415,8 @@ public class AssignmentController {
     }
     if (needsAlternative) a.setStatus("AWAITING_ARRANGEMENT");
     else if (!offeredNext) needsAlternative = true;
+    a.setTrackingActive(false);
+    a.setTrackingStoppedAt(Instant.now());
     assignments.save(a);
     r.setStatus(needsAlternative ? "AWAITING_ARRANGEMENT" : "ACCEPTED");
     requests.save(r);
@@ -449,6 +465,8 @@ public class AssignmentController {
         ? body.reason().trim() : "Cancelled by volunteer";
     a.setStatus("CANCELLED");
     a.setNotes(reason);
+    a.setTrackingActive(false);
+    a.setTrackingStoppedAt(Instant.now());
     assignments.save(a);
     r.setStatus("AWAITING_ARRANGEMENT");
     requests.save(r);
@@ -472,6 +490,28 @@ public class AssignmentController {
     return DtoMapper.toAssignmentView(a, false, false, true);
   }
 
+  @PatchMapping("/{id:\\d+}/location/start")
+  @Transactional
+  public Map<String, Object> startLocationSharing(@PathVariable Long id, Authentication auth) {
+    User volunteer = currentUser.require(auth);
+    VolunteerAssignment a = assignments.findWithLockById(id)
+        .orElseThrow(() -> ApiException.notFound("Assignment not found"));
+    if (a.getVolunteer() == null || !a.getVolunteer().getId().equals(volunteer.getId())) {
+      throw ApiException.forbidden("Only the assigned volunteer can start live location sharing");
+    }
+    if (!List.of("ASSIGNED", "PICKED_UP").contains(a.getStatus())) {
+      throw ApiException.badRequest("Location sharing is only available during active deliveries");
+    }
+    if (!a.isTrackingActive()) {
+      a.setTrackingActive(true);
+      a.setTrackingStartedAt(Instant.now());
+      a.setTrackingStoppedAt(null);
+      assignments.save(a);
+    }
+    broadcastTracking(a, true);
+    return Map.of("sharing", true, "startedAt", a.getTrackingStartedAt());
+  }
+
   @PostMapping("/{id:\\d+}/location")
   @Transactional
   public Map<String, Object> shareLocation(@PathVariable Long id, Authentication auth, @RequestBody LocationRequest body) {
@@ -483,12 +523,20 @@ public class AssignmentController {
     if (!List.of("ASSIGNED", "PICKED_UP").contains(a.getStatus())) {
       throw ApiException.badRequest("Location sharing is only available during active deliveries");
     }
+    if (!a.isTrackingActive()) {
+      throw ApiException.badRequest("Start live location sharing before sending GPS updates");
+    }
     if (body == null || body.latitude() == null || body.longitude() == null) {
       throw ApiException.badRequest("Latitude and longitude are required");
     }
     if (body.latitude().doubleValue() < -90 || body.latitude().doubleValue() > 90
         || body.longitude().doubleValue() < -180 || body.longitude().doubleValue() > 180) {
       throw ApiException.badRequest("Invalid latitude or longitude");
+    }
+    if (body.accuracyMeters() != null
+        && (body.accuracyMeters().compareTo(BigDecimal.ZERO) < 0
+            || body.accuracyMeters().compareTo(new BigDecimal("5000")) > 0)) {
+      throw ApiException.badRequest("GPS accuracy reading is outside the supported range");
     }
     DeliveryLocationUpdate update = new DeliveryLocationUpdate();
     update.setAssignment(a);
@@ -509,6 +557,9 @@ public class AssignmentController {
     if (a.getVolunteer() == null || !a.getVolunteer().getId().equals(volunteer.getId())) {
       throw ApiException.forbidden("Only the assigned volunteer can stop location sharing");
     }
+    a.setTrackingActive(false);
+    a.setTrackingStoppedAt(Instant.now());
+    assignments.save(a);
     broadcastTracking(a, false);
     return Map.of("sharing", false);
   }
@@ -522,8 +573,7 @@ public class AssignmentController {
         || a.getRequest().getRecipient().getId().equals(user.getId())
         || (a.getVolunteer() != null && a.getVolunteer().getId().equals(user.getId()));
     if (!authorized) throw ApiException.forbidden("Not authorized to view delivery location");
-    return trackingSnapshot(a,
-        List.of("ASSIGNED", "PICKED_UP").contains(a.getStatus()));
+    return trackingSnapshot(a, a.isTrackingActive());
   }
 
   @PostMapping("/{id:\\d+}/incident")

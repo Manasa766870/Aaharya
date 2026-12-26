@@ -7,6 +7,7 @@ import com.aaharya.repository.UserRepository;
 import com.aaharya.repository.VolunteerAssignmentRepository;
 import com.aaharya.security.JwtService;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -29,19 +30,25 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   private final UserRepository users;
   private final VolunteerAssignmentRepository assignments;
   private final DeliveryLocationUpdateRepository locationUpdates;
+  private final String[] allowedOrigins;
 
   public WebSocketConfig(JwtService jwtService, UserRepository users,
                          VolunteerAssignmentRepository assignments,
-                         DeliveryLocationUpdateRepository locationUpdates) {
+                         DeliveryLocationUpdateRepository locationUpdates,
+                         @Value("${app.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
     this.jwtService = jwtService;
     this.users = users;
     this.assignments = assignments;
     this.locationUpdates = locationUpdates;
+    this.allowedOrigins = java.util.Arrays.stream(allowedOrigins.split(","))
+        .map(String::trim).filter(value -> !value.isEmpty()).toArray(String[]::new);
   }
 
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
-    registry.addEndpoint("/ws/tracking").setAllowedOriginPatterns("*").withSockJS();
+    registry.addEndpoint("/ws/tracking")
+        .setAllowedOrigins(allowedOrigins)
+        .withSockJS();
   }
 
   @Override

@@ -38,6 +38,7 @@ export const assignmentService = {
   release: (id) => api.patch(`/assignments/${id}/release`).then((r) => r.data),
   cancel: (id, reason) => api.patch(`/assignments/${id}/cancel`, { reason }).then((r) => r.data),
   shareLocation: (id, payload) => api.post(`/assignments/${id}/location`, payload).then((r) => r.data),
+  startLocation: (id) => api.patch(`/assignments/${id}/location/start`).then((r) => r.data),
   stopLocation: (id) => api.patch(`/assignments/${id}/location/stop`).then((r) => r.data),
   getLocation: (id) => api.get(`/assignments/${id}/location`).then((r) => r.data),
   reportIncident: (id, payload) => api.post(`/assignments/${id}/incident`, payload).then((r) => r.data),

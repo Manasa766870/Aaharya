@@ -29,16 +29,13 @@ class DtoMapperTest {
     when(donor.getName()).thenReturn("Donor");
     when(recipient.getOrganizationName()).thenReturn("Recipient organization");
     when(recipient.getName()).thenReturn("Recipient");
-    when(assignment.getPickupOtp()).thenReturn("123456");
-    when(assignment.getDeliveryOtp()).thenReturn("654321");
-
     when(assignment.getStatus()).thenReturn("ASSIGNED");
-    RequestView beforePickup = DtoMapper.toRequestView(request, assignment, true, true);
+    RequestView beforePickup = DtoMapper.toRequestView(request, assignment, "123456", null);
     assertEquals("123456", beforePickup.pickupOtp());
     assertNull(beforePickup.deliveryOtp());
 
     when(assignment.getStatus()).thenReturn("PICKED_UP");
-    RequestView afterPickup = DtoMapper.toRequestView(request, assignment, true, true);
+    RequestView afterPickup = DtoMapper.toRequestView(request, assignment, null, "654321");
     assertNull(afterPickup.pickupOtp());
     assertEquals("654321", afterPickup.deliveryOtp());
   }

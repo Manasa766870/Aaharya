@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -39,6 +40,7 @@ public class RequestController {
   private final VolunteerProfileRepository volunteerProfiles;
   private final VolunteerOfferService volunteerOffers;
   private final SimpMessagingTemplate messagingTemplate;
+  private final PasswordEncoder passwordEncoder;
 
   public RequestController(
       DonationRepository donations,
@@ -52,7 +54,8 @@ public class RequestController {
       AuditService audit,
       VolunteerProfileRepository volunteerProfiles,
       VolunteerOfferService volunteerOffers,
-      SimpMessagingTemplate messagingTemplate
+      SimpMessagingTemplate messagingTemplate,
+      PasswordEncoder passwordEncoder
   ) {
     this.donations = donations;
     this.requests = requests;
@@ -66,6 +69,7 @@ public class RequestController {
     this.volunteerProfiles = volunteerProfiles;
     this.volunteerOffers = volunteerOffers;
     this.messagingTemplate = messagingTemplate;
+    this.passwordEncoder = passwordEncoder;
   }
 
   @PostMapping
@@ -162,14 +166,16 @@ public class RequestController {
         && !request.getDonation().getCollectionDeadline().isAfter(Instant.now())) {
       throw ApiException.badRequest("The collection deadline has passed");
     }
-    assignment.setPickupOtp(generateOtp());
+    String pickupOtp = generateOtp();
+    assignment.setPickupOtpHash(passwordEncoder.encode(pickupOtp));
+    assignment.setPickupOtp(null);
     assignment.setPickupOtpExpiresAt(pickupOtpExpiry(request.getDonation()));
     assignments.save(assignment);
     notifications.notify(request.getDonation().getDonor(), "Pickup code refreshed",
-        "New pickup code for " + request.getDonation().getTitle() + ": " + assignment.getPickupOtp(),
+        "A new pickup code was generated for " + request.getDonation().getTitle() + ": " + pickupOtp,
         "WARNING", "/dashboard/donor/requests");
     audit.log(donor, "PICKUP_OTP_REFRESHED", "REQUEST", request.getId(), "Refreshed pickup verification code");
-    return DtoMapper.toRequestView(request, assignment, donor.getRole() == UserRole.DONOR, false);
+    return DtoMapper.toRequestView(request, assignment, donor.getRole() == UserRole.DONOR ? pickupOtp : null, null);
   }
 
   @PatchMapping("/{id:\\d+}/refresh-delivery-otp")
@@ -187,14 +193,16 @@ public class RequestController {
     if (!"PICKED_UP".equals(assignment.getStatus())) {
       throw ApiException.badRequest("The delivery code can only be refreshed after pickup");
     }
-    assignment.setDeliveryOtp(generateOtp());
+    String deliveryOtp = generateOtp();
+    assignment.setDeliveryOtpHash(passwordEncoder.encode(deliveryOtp));
+    assignment.setDeliveryOtp(null);
     assignment.setDeliveryOtpExpiresAt(Instant.now().plusSeconds(settings.getInt("delivery_otp_validity_minutes", 60) * 60L));
     assignments.save(assignment);
     notifications.notify(request.getRecipient(), "Delivery code refreshed",
-        "New delivery code for " + request.getDonation().getTitle() + ": " + assignment.getDeliveryOtp(),
+        "A new delivery code was generated for " + request.getDonation().getTitle() + ": " + deliveryOtp,
         "WARNING", "/dashboard/recipient/tracking");
     audit.log(recipient, "DELIVERY_OTP_REFRESHED", "REQUEST", request.getId(), "Refreshed delivery verification code");
-    return DtoMapper.toRequestView(request, assignment, false, recipient.getRole() == UserRole.RECIPIENT);
+    return DtoMapper.toRequestView(request, assignment, null, recipient.getRole() == UserRole.RECIPIENT ? deliveryOtp : null);
   }
 
   @PatchMapping("/{id:\\d+}/approve")
@@ -232,8 +240,11 @@ public class RequestController {
     a.setRequest(dr);
     a.setDonation(donation);
     a.setStatus("AVAILABLE");
-    a.setPickupOtp(generateOtp());
-    a.setDeliveryOtp(generateOtp());
+    String pickupOtp = generateOtp();
+    a.setPickupOtpHash(passwordEncoder.encode(pickupOtp));
+    a.setPickupOtp(null);
+    a.setDeliveryOtpHash(null);
+    a.setDeliveryOtp(null);
     a.setPickupOtpExpiresAt(pickupOtpExpiry(donation));
     a.setDeliveryOtpExpiresAt(null);
     VolunteerAssignment savedAssignment = assignments.save(a);
@@ -241,6 +252,11 @@ public class RequestController {
 
     statusHistory.record(donation, dr, "REQUESTED", "ACCEPTED", donor,
         "Approved " + dr.getQuantity() + " " + donation.getUnit() + " for " + recipientLabel(dr.getRecipient()));
+    notifications.notify(donor,
+        "Pickup code ready",
+        "Your pickup code for " + donation.getTitle() + " is " + pickupOtp + ". Share it with the assigned volunteer only.",
+        "INFO",
+        "/dashboard/donor/requests");
     notifications.notify(dr.getRecipient(),
         "Request approved!",
         "Your request for " + dr.getQuantity() + " " + donation.getUnit() + " of " + donation.getTitle() + " was approved. The delivery code will be sent when the volunteer picks up the food.",
@@ -248,7 +264,12 @@ public class RequestController {
         "/dashboard/recipient/approved");
     audit.log(donor, "REQUEST_APPROVED", "REQUEST", dr.getId(), "Reserved " + dr.getQuantity() + " " + donation.getUnit());
 
-    return DtoMapper.toRequestView(dr, savedAssignment, donor.getRole() == UserRole.DONOR, false);
+    return DtoMapper.toRequestView(
+        dr,
+        savedAssignment,
+        donor.getRole() == UserRole.DONOR ? pickupOtp : null,
+        null
+    );
   }
 
   @PatchMapping("/{id:\\d+}/reject")
@@ -303,6 +324,8 @@ public class RequestController {
     if (a != null) {
       a.setStatus("COMPLETED");
       a.setCompletedAt(Instant.now());
+      a.setTrackingActive(false);
+      a.setTrackingStoppedAt(Instant.now());
       assignments.save(a);
       messagingTemplate.convertAndSend("/topic/tracking/" + a.getId(),
           java.util.Map.of("assignmentId", a.getId(), "status", "COMPLETED", "sharing", false,

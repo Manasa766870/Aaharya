@@ -150,31 +150,39 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
       toast.error('Browser geolocation is not supported on this device')
       return
     }
-    let lastUpload = 0
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const now = Date.now()
-        if (now - lastUpload >= 12000) {
-          lastUpload = now
-          pushCoords(assignment.id, position)
-        }
-      },
-      (geoError) => {
-        toast.error(
-          geoError.code === 1
-            ? 'Location permission was denied. Enable GPS access to share live location.'
-            : 'Unable to read GPS signal right now.'
+    assignmentService.startLocation(assignment.id)
+      .then(() => {
+        let lastUpload = 0
+        const watchId = navigator.geolocation.watchPosition(
+          (position) => {
+            if (position.coords.accuracy > 5000) {
+              toast.error('GPS accuracy is too low. Move to an open area and try again.')
+              return
+            }
+            const now = Date.now()
+            if (now - lastUpload >= 12000) {
+              lastUpload = now
+              pushCoords(assignment.id, position)
+            }
+          },
+          (geoError) => {
+            toast.error(
+              geoError.code === 1
+                ? 'Location permission was denied. Enable GPS access to share live location.'
+                : 'Unable to read GPS signal right now.'
+            )
+            stopWatchFor(assignment.id, false)
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
         )
-        stopWatchFor(assignment.id, false)
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
-    )
-    watchIds.current[assignment.id] = watchId
-    setTrackingState((prev) => ({
-      ...prev,
-      [assignment.id]: { ...(prev[assignment.id] || {}), active: true },
-    }))
-    toast.success('Live GPS location sharing started')
+        watchIds.current[assignment.id] = watchId
+        setTrackingState((prev) => ({
+          ...prev,
+          [assignment.id]: { ...(prev[assignment.id] || {}), active: true },
+        }))
+        toast.success('Live GPS location sharing started')
+      })
+      .catch((err) => toast.error(apiError(err, 'Could not start live GPS sharing')))
   }
 
   const stopTracking = async (assignment) => {

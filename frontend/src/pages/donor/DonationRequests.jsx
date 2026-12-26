@@ -11,6 +11,7 @@ import LiveDeliveryMap from '../../components/maps/LiveDeliveryMap'
 export default function DonationRequests() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [pickupCodes, setPickupCodes] = useState({})
   const [searchParams] = useSearchParams()
   const donationId = searchParams.get('donationId')
   const toast = useToast()
@@ -42,7 +43,10 @@ export default function DonationRequests() {
 
   const approve = async (id) => {
     try {
-      await requestService.approve(id)
+      const approved = await requestService.approve(id)
+      if (approved?.pickupOtp) {
+        setPickupCodes((current) => ({ ...current, [approved.id]: approved.pickupOtp }))
+      }
       toast.success('Request approved! A volunteer pickup OTP has been generated.')
       load()
     } catch (err) {
@@ -64,7 +68,10 @@ export default function DonationRequests() {
 
   const refreshPickupOtp = async (request) => {
     try {
-      await requestService.refreshPickupOtp(request.id)
+      const refreshed = await requestService.refreshPickupOtp(request.id)
+      if (refreshed?.pickupOtp) {
+        setPickupCodes((current) => ({ ...current, [request.id]: refreshed.pickupOtp }))
+      }
       toast.success('A new pickup code was generated and sent to you')
       load()
     } catch (error) {
@@ -147,10 +154,10 @@ export default function DonationRequests() {
                   <strong>{r.quantity} {r.unit}</strong>
                 </p>
                 {r.notes && <p className="text-xs text-[#788078]">Note: {r.notes}</p>}
-                {r.pickupOtp && ['ACCEPTED', 'VOLUNTEER_ASSIGNED'].includes(r.status) && (
+                {(pickupCodes[r.id] || r.pickupOtp) && ['ACCEPTED', 'VOLUNTEER_ASSIGNED'].includes(r.status) && (
                   <div className="space-y-1">
                     <p className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFEBDD] px-3 py-1 text-xs font-semibold text-[#234B36]">
-                      <KeyRound size={13} /> Pickup OTP (share with volunteer): <span className="tracking-widest font-mono">{r.pickupOtp}</span>
+                      <KeyRound size={13} /> Pickup OTP (share with volunteer): <span className="tracking-widest font-mono">{pickupCodes[r.id] || r.pickupOtp}</span>
                     </p>
                     {r.pickupOtpExpiresAt && (
                       <p className="text-xs text-[#788078]">Valid until {formatDateTime(r.pickupOtpExpiresAt)} or until pickup is confirmed.</p>
