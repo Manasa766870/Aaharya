@@ -1,0 +1,21 @@
+CREATE TABLE volunteer_assignments (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  request_id BIGINT NOT NULL UNIQUE,
+  donation_id BIGINT NOT NULL,
+  volunteer_id BIGINT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'AVAILABLE',
+  pickup_otp VARCHAR(12) NOT NULL,
+  delivery_otp VARCHAR(12) NOT NULL,
+  pickup_confirmed_at TIMESTAMP NULL,
+  delivered_at TIMESTAMP NULL,
+  completed_at TIMESTAMP NULL,
+  notes VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_assignment_request FOREIGN KEY (request_id) REFERENCES donation_requests(id),
+  CONSTRAINT fk_assignment_donation FOREIGN KEY (donation_id) REFERENCES food_donations(id),
+  CONSTRAINT fk_assignment_volunteer FOREIGN KEY (volunteer_id) REFERENCES users(id),
+  INDEX idx_assignment_status (status),
+  INDEX idx_assignment_volunteer (volunteer_id),
+  INDEX idx_assignment_donation (donation_id)
+);

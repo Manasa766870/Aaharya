@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Builds
+dist/
+frontend/dist/
+backend/target/
+*.class
+*.jar
+*.war
+
+# Environment & secrets
+.env
+backend/.env
+frontend/.env
+*.local
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+*.code-workspace
