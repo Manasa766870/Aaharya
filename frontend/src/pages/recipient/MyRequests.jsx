@@ -38,8 +38,29 @@ export default function MyRequests({ completedOnly = false }) {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [completedOnly])
+  useEffect(() => {
+  load()
+}, [completedOnly])
+ useEffect(() => {
+  const pickedUpRequests = items.filter(
+    (r) => r.status === 'PICKED_UP' && !deliveryCodes[r.id] && !r.deliveryOtp
+  )
 
+  pickedUpRequests.forEach(async (request) => {
+    try {
+      const result = await requestService.refreshDeliveryOtp(request.id)
+
+      if (result?.deliveryOtp) {
+        setDeliveryCodes((current) => ({
+          ...current,
+          [request.id]: result.deliveryOtp,
+        }))
+      }
+    } catch (error) {
+      console.error('Unable to retrieve delivery OTP:', error)
+    }
+  })
+}, [items])
   const confirm = async (id) => {
     const notes = window.prompt('Inspection note (optional):', 'Inspected and received in good condition')
     if (notes === null) return
@@ -66,7 +87,6 @@ export default function MyRequests({ completedOnly = false }) {
         setDeliveryCodes((current) => ({ ...current, [request.id]: refreshed.deliveryOtp }))
       }
       toast.success('A new delivery code was generated and sent to you')
-      load()
     } catch (error) {
       toast.error(apiError(error, 'Unable to refresh delivery code'))
     }
