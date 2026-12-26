@@ -25,6 +25,7 @@ public class AssignmentController {
   private static final SecureRandom RANDOM = new SecureRandom();
   private final VolunteerAssignmentRepository assignments;
   private final DonationRequestRepository requests;
+  private final DeliveryArrangementRepository deliveryArrangements;
   private final VolunteerProfileRepository volunteerProfiles;
   private final CurrentUserService currentUser;
   private final StatusHistoryService statusHistory;
@@ -43,6 +44,7 @@ public class AssignmentController {
   public AssignmentController(
       VolunteerAssignmentRepository assignments,
       DonationRequestRepository requests,
+      DeliveryArrangementRepository deliveryArrangements,
       VolunteerProfileRepository volunteerProfiles,
       CurrentUserService currentUser,
       StatusHistoryService statusHistory,
@@ -60,6 +62,7 @@ public class AssignmentController {
   ) {
     this.assignments = assignments;
     this.requests = requests;
+    this.deliveryArrangements = deliveryArrangements;
     this.volunteerProfiles = volunteerProfiles;
     this.currentUser = currentUser;
     this.statusHistory = statusHistory;
@@ -76,40 +79,98 @@ public class AssignmentController {
     this.passwordEncoder = passwordEncoder;
   }
 
-  @GetMapping("/available")
-  @Transactional(readOnly = true)
-  public List<AssignmentView> available(Authentication auth) {
+@GetMapping("/available")
+@Transactional(readOnly = true)
+public List<AssignmentView> available(Authentication auth) {
     User user = currentUser.require(auth);
-    if (user.getRole() != UserRole.VOLUNTEER && user.getRole() != UserRole.ADMIN) {
-      throw ApiException.forbidden("Only volunteers can view available assignments");
+
+    if (user.getRole() != UserRole.VOLUNTEER
+            && user.getRole() != UserRole.ADMIN) {
+        throw ApiException.forbidden(
+            "Only volunteers can view available assignments"
+        );
     }
+
+    VolunteerProfile profile = null;
+
     if (user.getRole() == UserRole.VOLUNTEER) {
-      VolunteerProfile profile = volunteerProfiles.findByUser(user).orElse(null);
-      if (!user.isActive() || profile == null
-          || !"AVAILABLE".equalsIgnoreCase(profile.getAvailabilityStatus())) {
-        return List.of();
-      }
+        profile = volunteerProfiles.findByUser(user).orElse(null);
+
+        if (!user.isActive() || profile == null
+                || !"AVAILABLE".equalsIgnoreCase(
+                    profile.getAvailabilityStatus())) {
+            return List.of();
+        }
     }
-    return assignments.findByStatusOrderByCreatedAtDesc("AVAILABLE").stream()
+
+    final VolunteerProfile volunteerProfile = profile;
+
+    return assignments.findByStatusOrderByCreatedAtDesc("AVAILABLE")
+        .stream()
         .filter(a -> {
-          if (user.getRole() != UserRole.VOLUNTEER) return true;
-          if (attempts.findByAssignmentAndVolunteer(a, user)
-              .map(attempt -> "DECLINED".equals(attempt.getOutcome())
-                  || "EXPIRED".equals(attempt.getOutcome()))
-              .orElse(false)) return false;
-          VolunteerProfile profile = volunteerProfiles.findByUser(user).orElse(null);
-          if (profile == null) return false;
-          if (a.getRequest() == null || !"ACCEPTED".equals(a.getRequest().getStatus())) return false;
-          if (a.getDonation().getCollectionDeadline() != null
-              && !a.getDonation().getCollectionDeadline().isAfter(Instant.now())) return false;
-          if (profile.getMaxCarryingCapacityKg() != null
-              && a.getDonation().getQuantity().compareTo(profile.getMaxCarryingCapacityKg()) > 0) return false;
-          return true;
+            if (user.getRole() == UserRole.ADMIN) {
+                return true;
+            }
+
+            if (attempts.findByAssignmentAndVolunteer(a, user)
+                    .map(attempt ->
+                        List.of("DECLINED", "EXPIRED", "ACCEPTED")
+                            .contains(attempt.getOutcome().toUpperCase()))
+                    .orElse(false)) {
+                return false;
+            }
+
+            if (a.getRequest() == null || a.getDonation() == null) {
+                return false;
+            }
+
+            DonationRequest request = a.getRequest();
+
+            String requestStatus = request.getStatus() == null
+                ? ""
+                : request.getStatus().toUpperCase();
+
+            if (!List.of("ACCEPTED", "AWAITING_ARRANGEMENT")
+                    .contains(requestStatus)) {
+                return false;
+            }
+
+            // Exclude assignments with an active delivery arrangement.
+            DeliveryArrangement arrangement =
+                deliveryArrangements.findByRequest(request).orElse(null);
+
+            if (arrangement != null) {
+                String arrangementStatus = arrangement.getStatus() == null
+                    ? ""
+                    : arrangement.getStatus().toUpperCase();
+
+                boolean inactiveArrangement = List.of(
+                    "AWAITING_ARRANGEMENT",
+                    "CANCELLED"
+                ).contains(arrangementStatus);
+
+                if (!inactiveArrangement) {
+                    return false;
+                }
+            }
+
+            if (a.getDonation().getCollectionDeadline() != null
+                    && !a.getDonation().getCollectionDeadline()
+                        .isAfter(Instant.now())) {
+                return false;
+            }
+
+            if (volunteerProfile.getMaxCarryingCapacityKg() != null
+                    && a.getDonation().getQuantity().compareTo(
+                        volunteerProfile.getMaxCarryingCapacityKg()) > 0) {
+                return false;
+            }
+
+            return true;
         })
         .map(a -> DtoMapper.toAssignmentView(a, false, false))
         .toList();
-  }
-
+}
   @GetMapping("/my")
   @Transactional(readOnly = true)
   public List<AssignmentView> myAssignments(Authentication auth) {

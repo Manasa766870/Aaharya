@@ -50,6 +50,7 @@ public class UserController {
     User u = currentUser.require(auth);
     Map<String, Object> res = new LinkedHashMap<>();
     res.put("user", DtoMapper.toUserSummary(u));
+    res.put("profilePhotoUrl", u.getProfilePhotoUrl());
     res.put("latitude", u.getLatitude());
     res.put("longitude", u.getLongitude());
     if (u.getRole() == UserRole.DONOR) {
@@ -106,6 +107,7 @@ public class UserController {
     if (req.phone() != null) u.setPhone(req.phone().trim());
     if (req.city() != null) u.setCity(req.city().trim());
     if (req.address() != null) u.setAddress(req.address().trim());
+    if (req.profilePhotoUrl() != null) u.setProfilePhotoUrl(req.profilePhotoUrl().trim());
     if (req.latitude() != null || req.longitude() != null) {
       u.setLatitude(req.latitude());
       u.setLongitude(req.longitude());
@@ -159,7 +161,6 @@ public class UserController {
       if (req.emergencyContact() != null) p.setEmergencyContact(req.emergencyContact().trim());
       if (req.availableDays() != null) p.setAvailableDays(req.availableDays().trim());
       if (req.availableTimes() != null) p.setAvailableTimes(req.availableTimes().trim());
-      if (req.profilePhotoUrl() != null) p.setProfilePhotoUrl(req.profilePhotoUrl().trim());
       if (req.availabilityStatus() != null && !req.availabilityStatus().isBlank()) {
         String status = req.availabilityStatus().trim().toUpperCase();
         if (!List.of("AVAILABLE", "BUSY", "OFFLINE").contains(status)) {
@@ -222,6 +223,7 @@ public class UserController {
       String emergencyContact,
       String availableDays,
       String availableTimes,
+      @jakarta.validation.constraints.Size(max = 500000, message = "Profile photo must be under 500 KB after compression")
       String profilePhotoUrl,
       @DecimalMin(value = "-90.0", message = "Latitude must be between -90 and 90")
       @DecimalMax(value = "90.0", message = "Latitude must be between -90 and 90") java.math.BigDecimal latitude,

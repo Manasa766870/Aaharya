@@ -127,8 +127,8 @@ export default function AvailableTasks() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="volunteer-page space-y-6">
+      <div className="volunteer-page-heading flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#234B36]">Available Delivery Opportunities</h1>
           <p className="text-sm text-[#788078]">
@@ -222,7 +222,19 @@ export default function AvailableTasks() {
             const mapOpen = expandedMapId === a.id
 
             return (
-              <article key={a.id} className="card p-5 flex flex-col gap-4">
+              <article key={a.id} className="volunteer-opportunity card p-4 sm:p-5 flex flex-col gap-4">
+                <div className="volunteer-opportunity__photo">
+                  <div className="volunteer-opportunity__photo-art"><Package size={35} /></div>
+                  {a.imageUrl && (
+                    <img
+                      src={a.imageUrl}
+                      alt={a.donationTitle || 'Food donation'}
+                      loading="lazy"
+                      onError={(event) => { event.currentTarget.hidden = true }}
+                    />
+                  )}
+                  <span className="volunteer-opportunity__available">Available</span>
+                </div>
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

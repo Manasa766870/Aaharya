@@ -241,8 +241,8 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
     : 'Track your route in real time and verify pickups and deliveries with 6-digit OTP codes.'
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="volunteer-page volunteer-assignments space-y-6">
+      <div className="volunteer-page-heading flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#234B36]">{heading}</h1>
           <p className="text-sm text-[#788078]">{subtitle}</p>
@@ -279,7 +279,7 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="volunteer-assignment-list space-y-6">
           {items.map((a) => {
             const isActive = ['ASSIGNED', 'PICKED_UP'].includes(a.status)
             const hasCoords = a.pickupLatitude != null && a.pickupLongitude != null
@@ -289,21 +289,27 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
             const route = routes[a.id]
 
             return (
-              <article key={a.id} className="card p-5 sm:p-6 space-y-5">
+              <article key={a.id} className="volunteer-assignment card p-5 sm:p-6 space-y-5">
                 {/* Top Row */}
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <StatusBadge status={a.status} />
-                      <span className="text-xs font-semibold text-[#4F7957]">{a.quantity} {a.unit}</span>
-                      {a.category && <span className="text-xs text-[#788078]">· {a.category}</span>}
+                <div className="volunteer-assignment__heading flex flex-wrap items-start justify-between gap-3">
+                  <div className="volunteer-assignment__summary">
+                    <div className="volunteer-assignment__photo">
+                      <div className="volunteer-assignment__photo-art"><Truck size={28} /></div>
+                      {a.imageUrl && <img src={a.imageUrl} alt={a.donationTitle || 'Food donation'} loading="lazy" onError={(event) => { event.currentTarget.hidden = true }} />}
                     </div>
-                    <h2 className="font-display text-xl font-bold text-[#234B36]">{a.donationTitle}</h2>
-                    {a.collectionDeadline && (
-                      <p className="mt-1 text-xs text-[#788078] inline-flex items-center gap-1">
-                        <Clock size={12} /> Deadline: {formatDateTime(a.collectionDeadline)}
-                      </p>
-                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <StatusBadge status={a.status} />
+                        <span className="text-xs font-semibold text-[#4F7957]">{a.quantity} {a.unit}</span>
+                        {a.category && <span className="text-xs text-[#788078]">· {a.category}</span>}
+                      </div>
+                      <h2 className="font-display text-xl font-bold text-[#234B36]">{a.donationTitle}</h2>
+                      {a.collectionDeadline && (
+                        <p className="mt-1 text-xs text-[#788078] inline-flex items-center gap-1">
+                          <Clock size={12} /> Deadline: {formatDateTime(a.collectionDeadline)}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {isActive && (
@@ -345,7 +351,7 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
                 </div>
 
                 {/* Progress Stepper */}
-                <div className="grid grid-cols-4 gap-2">
+                <div className="volunteer-assignment__steps grid grid-cols-4 gap-2">
                   {DELIVERY_STEPS.map((step, index) => {
                     const done = index <= activeStep
                     return (
@@ -374,7 +380,7 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
                 )}
 
                 {/* Contact & Location Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div className="volunteer-assignment__locations grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="rounded-xl bg-[#F8F6EF] p-4 space-y-1">
                     <p className="font-bold text-[#234B36] flex items-center gap-1.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#C97952] text-[10px] font-bold text-white">P</span>
@@ -416,7 +422,7 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
 
                 {/* Single Map: LiveDeliveryMap for active tasks, static map for completed/other */}
                 {isActive ? (
-                  <div className="space-y-2.5">
+                  <div className="volunteer-assignment__map space-y-2.5">
                     <LiveDeliveryMap assignmentId={a.id} height="360px" />
                     {hasCoords && (
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -457,7 +463,7 @@ export default function MyAssignments({ completedOnly = false, activeOnly = fals
 
                 {/* OTP Verification */}
                 {isActive && (
-                  <div className="rounded-xl border border-[#e4e1d5] bg-[#F8F6EF] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="volunteer-assignment__otp rounded-xl border border-[#e4e1d5] bg-[#F8F6EF] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-[#234B36]">
                         {a.status === 'ASSIGNED' ? 'Pickup OTP Verification' : 'Delivery OTP Verification'}

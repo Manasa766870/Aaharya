@@ -72,6 +72,7 @@ export default function AppRoutes() {
 
         {/* Admin routes */}
         <Route path="admin" element={<ProtectedRoute roles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="admin/profile" element={<ProtectedRoute roles={['ADMIN']}><ProfilePage /></ProtectedRoute>} />
         <Route path="admin/users" element={<ProtectedRoute roles={['ADMIN']}><ManageUsers /></ProtectedRoute>} />
         <Route path="admin/verify" element={<ProtectedRoute roles={['ADMIN']}><ManageUsers initialRole="DONOR" /></ProtectedRoute>} />
         <Route path="admin/volunteers" element={<ProtectedRoute roles={['ADMIN']}><ManageUsers initialRole="VOLUNTEER" /></ProtectedRoute>} />

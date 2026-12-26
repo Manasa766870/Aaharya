@@ -31,6 +31,9 @@ public class User {
   private String city;
   private String address;
 
+  @Column(name = "profile_photo_url", columnDefinition = "MEDIUMTEXT")
+  private String profilePhotoUrl;
+
   @Column(precision = 10, scale = 7)
   private BigDecimal latitude;
 
@@ -72,6 +75,8 @@ public class User {
   public void setCity(String city) { this.city = city; }
   public String getAddress() { return address; }
   public void setAddress(String address) { this.address = address; }
+  public String getProfilePhotoUrl() { return profilePhotoUrl; }
+  public void setProfilePhotoUrl(String profilePhotoUrl) { this.profilePhotoUrl = profilePhotoUrl; }
   public BigDecimal getLatitude() { return latitude; }
   public void setLatitude(BigDecimal latitude) { this.latitude = latitude; }
   public BigDecimal getLongitude() { return longitude; }

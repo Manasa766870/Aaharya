@@ -72,6 +72,7 @@ export default function VolunteerDashboard() {
 
   const volunteerProfile = profileData?.volunteerProfile || {}
   const userInfo = profileData?.user || {}
+  const profilePhotoUrl = profileData?.profilePhotoUrl ?? volunteerProfile.profilePhotoUrl ?? auth?.profilePhotoUrl ?? ''
   const availability = (volunteerProfile.availabilityStatus || 'AVAILABLE').toUpperCase()
   const availabilityMeta = AVAILABILITY_META[availability] || AVAILABILITY_META.OFFLINE
 
@@ -103,7 +104,7 @@ export default function VolunteerDashboard() {
         emergencyContact: volunteerProfile.emergencyContact || '',
         availableDays: volunteerProfile.availableDays || '',
         availableTimes: volunteerProfile.availableTimes || '',
-        profilePhotoUrl: volunteerProfile.profilePhotoUrl || '',
+        profilePhotoUrl,
       })
       toast.success(`Availability updated to ${nextStatus.toLowerCase()}`)
       await load()
@@ -117,7 +118,7 @@ export default function VolunteerDashboard() {
   if (loading) return <Loader label="Loading volunteer workspace…" />
 
   return (
-    <div className="space-y-6">
+    <div className="volunteer-dashboard space-y-6 sm:space-y-7">
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8bfb6] bg-[#fbeae6] px-4 py-3 text-sm text-[#9a3f2b]">
           <span className="flex items-center gap-2"><AlertCircle size={17} /> {error}</span>
@@ -128,7 +129,7 @@ export default function VolunteerDashboard() {
       )}
 
       {/* Welcome & Availability Header */}
-      <section className="card overflow-hidden border-[#dce2d6] bg-white">
+      <section className="volunteer-welcome card overflow-hidden border-[#dce2d6] bg-white">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-8 p-6 sm:p-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -142,12 +143,20 @@ export default function VolunteerDashboard() {
             </div>
 
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#234B36]">
-                Welcome back, {auth?.name?.split(' ')[0] || 'Volunteer'}
-              </h1>
-              <p className="mt-1 text-sm text-[#788078] max-w-2xl">
-                Pick up rescued surplus food when donors and recipients need transport, verify handoffs with OTP codes, and track your real community impact.
-              </p>
+              <div className="volunteer-welcome__identity">
+                <span className="volunteer-welcome__avatar">
+                  {(userInfo.name || auth?.name || 'V')[0].toUpperCase()}
+                  {profilePhotoUrl && <img src={profilePhotoUrl} alt="" onError={(event) => { event.currentTarget.hidden = true }} />}
+                </span>
+                <div>
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#234B36]">
+                    Welcome back, {auth?.name?.split(' ')[0] || 'Volunteer'} <span aria-hidden="true">👋</span>
+                  </h1>
+                  <p className="mt-1 text-sm text-[#788078] max-w-2xl">
+                    Together, we can feed more people and reduce food waste.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#29332C]">
@@ -241,7 +250,7 @@ export default function VolunteerDashboard() {
       </section>
 
       {/* Impact & Operational Metrics */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="volunteer-metrics grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
             label: 'Available Tasks',
@@ -273,7 +282,7 @@ export default function VolunteerDashboard() {
             accent: 'text-[#C97952] bg-[#fef3e6]',
           },
         ].map((metric) => (
-          <div key={metric.label} className="card p-5 flex flex-col justify-between gap-3">
+          <div key={metric.label} className="volunteer-metric card p-5 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[#788078]">{metric.label}</p>
               <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${metric.accent}`}>
@@ -292,7 +301,7 @@ export default function VolunteerDashboard() {
 
       {/* Active Delivery Spotlight */}
       {activeAssignment ? (
-        <section className="rounded-2xl border border-[#234B36]/20 bg-[#234B36] p-6 text-white shadow-sm">
+        <section className="volunteer-active-card rounded-2xl border border-[#234B36]/20 bg-[#234B36] p-6 text-white shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -351,7 +360,7 @@ export default function VolunteerDashboard() {
 
       {/* Open Opportunities Preview & Recent Completed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 card p-5 space-y-4">
+        <div className="volunteer-panel lg:col-span-7 card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-[#234B36]">Open Opportunities</h2>
@@ -375,26 +384,32 @@ export default function VolunteerDashboard() {
           ) : (
             <div className="space-y-3">
               {availablePreview.map((task) => (
-                <div key={task.id} className="rounded-xl border border-[#efece2] p-4 hover:border-[#A9BFA5] transition-colors">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-sm text-[#234B36]">{task.donationTitle}</p>
-                      <p className="text-xs text-[#4F7957] font-medium mt-0.5">
-                        {task.quantity} {task.unit} · {task.category || 'Food Rescue'}
-                      </p>
-                    </div>
-                    <span className="text-[11px] text-[#788078] inline-flex items-center gap-1">
-                      <Clock size={12} /> {formatDateTime(task.collectionDeadline)}
-                    </span>
+                <div key={task.id} className="volunteer-preview-task">
+                  <div className="volunteer-preview-task__image">
+                    <div className="volunteer-preview-task__art"><Utensils size={24} /></div>
+                    {task.imageUrl && <img src={task.imageUrl} alt={task.donationTitle || 'Food donation'} loading="lazy" onError={(event) => { event.currentTarget.hidden = true }} />}
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#788078]">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={12} className="text-[#4F7957]" /> {task.donorCity || task.pickupAddress}
-                    </span>
-                    <ArrowRight size={11} className="text-[#A9BFA5]" />
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={12} className="text-[#C97952]" /> {task.recipientCity || task.deliveryAddress || 'Recipient location'}
-                    </span>
+                  <div className="volunteer-preview-task__content">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-sm text-[#234B36]">{task.donationTitle}</p>
+                        <p className="text-xs text-[#4F7957] font-medium mt-0.5">
+                          {task.quantity} {task.unit} · {task.category || 'Food Rescue'}
+                        </p>
+                      </div>
+                      <span className="text-[11px] text-[#788078] inline-flex items-center gap-1">
+                        <Clock size={12} /> {formatDateTime(task.collectionDeadline)}
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#788078]">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} className="text-[#4F7957]" /> {task.donorCity || task.pickupAddress}
+                      </span>
+                      <ArrowRight size={11} className="text-[#A9BFA5]" />
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} className="text-[#C97952]" /> {task.recipientCity || task.deliveryAddress || 'Recipient location'}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -402,7 +417,7 @@ export default function VolunteerDashboard() {
           )}
         </div>
 
-        <div className="lg:col-span-5 card p-5 space-y-4">
+        <div className="volunteer-panel lg:col-span-5 card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-[#234B36]">Recent Activity</h2>

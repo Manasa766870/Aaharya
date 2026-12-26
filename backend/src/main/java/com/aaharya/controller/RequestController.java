@@ -367,9 +367,9 @@ public class RequestController {
   }
 
   private Instant pickupOtpExpiry(Donation donation) {
-    Instant deadline = donation.getCollectionDeadline();
-    if (deadline != null) return deadline;
-    return Instant.now().plusSeconds(settings.getInt("delivery_otp_validity_minutes", 60) * 60L);
+    return Instant.now().plusSeconds(
+        settings.getInt("pickup_otp_validity_minutes", 120) * 60L
+    );
   }
 
   private String generateOtp() {

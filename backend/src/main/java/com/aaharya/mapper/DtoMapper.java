@@ -113,7 +113,7 @@ public final class DtoMapper {
         null,
         null,
         a.getPickupConfirmedAt(), a.getDeliveredAt(), a.getCompletedAt(),
-        a.getNotes(), a.getCreatedAt(), a.getUpdatedAt()
+        a.getNotes(), a.getCreatedAt(), a.getUpdatedAt(), d.getImageUrl()
     );
   }
 

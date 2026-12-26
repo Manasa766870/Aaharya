@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("/api")
@@ -141,6 +142,7 @@ public class AnalyticsController {
   }
 
   @GetMapping("/analytics/volunteer")
+  @Transactional(readOnly=true)
   public Map<String, Object> volunteerStats(Authentication auth) {
     User vol = currentUser.require(auth);
     if (vol.getRole() != UserRole.VOLUNTEER && vol.getRole() != UserRole.ADMIN) {

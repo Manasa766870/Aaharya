@@ -82,6 +82,7 @@ export default function DashboardLayout({ role, children }) {
   const profileRef = useRef(null)
   const moreRef = useRef(null)
   const navItems = NAV_BY_ROLE[role] || NAV_BY_ROLE.DONOR
+  const isVolunteer = role === 'VOLUNTEER'
 
   useEffect(() => {
     userService.notifications()
@@ -107,9 +108,9 @@ export default function DashboardLayout({ role, children }) {
   const overflowItems = navItems.slice(role === 'ADMIN' ? 6 : 5)
 
   return (
-    <div className="min-h-screen bg-[#F8F6EF]">
-      <header className="sticky top-0 z-40 border-b border-[#e4e1d5] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-4 lg:px-6">
+    <div className={`min-h-screen bg-[#F8F6EF]${isVolunteer ? ' volunteer-shell' : ''}`}>
+      <header className={`${isVolunteer ? 'volunteer-glass-header' : ''} sticky top-0 z-40 border-b border-[#e4e1d5] bg-white/95 backdrop-blur-md`}>
+        <div className={`mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-4 lg:px-6${isVolunteer ? ' volunteer-glass-header__inner' : ''}`}>
           <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="AAHARYA home">
             <img src="/assets/aaharya-logo.jpg" alt="AAHARYA" className="h-9 w-9 rounded-full object-cover border border-[#A9BFA5]/60" />
             <span className="hidden font-display text-lg font-extrabold tracking-wide text-[#234B36] sm:block">AAHARYA</span>
@@ -122,11 +123,11 @@ export default function DashboardLayout({ role, children }) {
                 to={item.to}
                 end={item.end}
                 onClick={() => setMoreOpen(false)}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors xl:px-3 xl:text-sm ${
+                className={({ isActive }) => isVolunteer
+                  ? `volunteer-glass-navlink${isActive ? ' is-active' : ''}`
+                  : `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors xl:px-3 xl:text-sm ${
                     isActive ? 'bg-[#EFEBDD] text-[#234B36]' : 'text-[#788078] hover:bg-[#F8F6EF] hover:text-[#234B36]'
-                  }`
-                }
+                  }`}
               >
                 <item.icon size={15} />
                 {item.label}
@@ -181,8 +182,11 @@ export default function DashboardLayout({ role, children }) {
                 className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-[#F8F6EF]"
                 aria-expanded={profileOpen}
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d8d3c1] bg-[#EFEBDD] font-display text-sm font-bold text-[#234B36]">
+                <span className="dashboard-avatar">
                   {(auth?.name || role || 'U')[0].toUpperCase()}
+                  {auth?.profilePhotoUrl && (
+                    <img src={auth.profilePhotoUrl} alt="" onError={(event) => { event.currentTarget.hidden = true }} />
+                  )}
                 </span>
                 <ChevronDown size={14} className="hidden text-[#788078] sm:block" />
               </button>

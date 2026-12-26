@@ -9,7 +9,7 @@ public final class ApiDtos {
 
   public record AuthResponse(
       String token, Long id, String name, String email, String role,
-      String organizationName, String city, boolean verified
+      String organizationName, String city, boolean verified, String profilePhotoUrl
   ) {}
 
   public record UserSummary(
@@ -54,7 +54,7 @@ public final class ApiDtos {
       Long volunteerId, String volunteerName, String status,
       String pickupOtp, String deliveryOtp,
       Instant pickupConfirmedAt, Instant deliveredAt, Instant completedAt,
-      String notes, Instant createdAt, Instant updatedAt
+      String notes, Instant createdAt, Instant updatedAt, String imageUrl
   ) {}
 
   public record DeliveryArrangementView(

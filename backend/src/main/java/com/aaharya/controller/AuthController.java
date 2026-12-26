@@ -147,7 +147,7 @@ public class AuthController {
     return new AuthResponse(
         jwt.generateToken(user.getEmail(), user.getRole().name()),
         user.getId(), user.getName(), user.getEmail(), user.getRole().name(),
-        user.getOrganizationName(), user.getCity(), user.isVerified()
+        user.getOrganizationName(), user.getCity(), user.isVerified(), user.getProfilePhotoUrl()
     );
   }
 
