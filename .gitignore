@@ -27,3 +27,4 @@ desktop.ini
 *.iml
 .vscode/
 *.code-workspace
+backend/certs/
