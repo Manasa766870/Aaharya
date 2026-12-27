@@ -1,13 +1,14 @@
-
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+
   preview: {
-  allowedHosts: ['aaharya-frontend.onrender.com']
-}
+    allowedHosts: ['aaharya-frontend.onrender.com']
+  },
+
   define: {
     global: 'globalThis'
   },
@@ -23,4 +24,3 @@ export default defineConfig({
     }
   }
 })
-
