@@ -1,11 +1,11 @@
 ALTER TABLE volunteer_profiles
-  ADD COLUMN max_delivery_distance_km DECIMAL(6,2) NULL AFTER vehicle_type,
-  ADD COLUMN max_carrying_capacity_kg DECIMAL(8,2) NULL AFTER max_delivery_distance_km,
-  ADD COLUMN emergency_contact VARCHAR(120) NULL AFTER max_carrying_capacity_kg,
-  ADD COLUMN available_days VARCHAR(255) NULL AFTER emergency_contact,
-  ADD COLUMN available_times VARCHAR(255) NULL AFTER available_days,
-  ADD COLUMN profile_photo_url VARCHAR(500) NULL AFTER available_times,
-  ADD COLUMN last_availability_update TIMESTAMP NULL AFTER availability_status;
+  ADD COLUMN max_delivery_distance_km DECIMAL(6,2) NULL,
+  ADD COLUMN max_carrying_capacity_kg DECIMAL(8,2) NULL,
+  ADD COLUMN emergency_contact VARCHAR(120) NULL,
+  ADD COLUMN available_days VARCHAR(255) NULL,
+  ADD COLUMN available_times VARCHAR(255) NULL,
+  ADD COLUMN profile_photo_url VARCHAR(500) NULL,
+  ADD COLUMN last_availability_update TIMESTAMP NULL;
 
 CREATE TABLE volunteer_assignment_attempts (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
