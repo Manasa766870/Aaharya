@@ -1,9 +1,8 @@
 -- Extend users with contact info
-ALTER TABLE users
-  ADD COLUMN phone VARCHAR(30) NULL AFTER organization_name,
-  ADD COLUMN city VARCHAR(100) NULL AFTER phone,
-  ADD COLUMN address VARCHAR(255) NULL AFTER city,
-  ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at;
+ALTER TABLE users ADD COLUMN phone VARCHAR(30) NULL;
+ALTER TABLE users ADD COLUMN city VARCHAR(100) NULL;
+ALTER TABLE users ADD COLUMN address VARCHAR(255) NULL;
+ALTER TABLE users ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
 
 -- Role-specific profile tables
 CREATE TABLE donor_profiles (
@@ -51,28 +50,26 @@ CREATE TABLE volunteer_profiles (
 );
 
 -- Extend food_donations with food safety & logistics fields
-ALTER TABLE food_donations
-  ADD COLUMN city VARCHAR(100) NULL AFTER pickup_address,
-  ADD COLUMN prepared_at TIMESTAMP NULL AFTER city,
-  ADD COLUMN expires_at TIMESTAMP NULL AFTER prepared_at,
-  ADD COLUMN storage_conditions VARCHAR(180) NULL AFTER expires_at,
-  ADD COLUMN allergens VARCHAR(255) NULL AFTER storage_conditions,
-  ADD COLUMN pickup_window_start TIMESTAMP NULL AFTER allergens,
-  ADD COLUMN pickup_window_end TIMESTAMP NULL AFTER pickup_window_start,
-  ADD COLUMN image_url VARCHAR(500) NULL AFTER pickup_window_end,
-  ADD COLUMN safety_declared BOOLEAN NOT NULL DEFAULT FALSE AFTER image_url,
-  ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at;
+ALTER TABLE food_donations ADD COLUMN city VARCHAR(100) NULL;
+ALTER TABLE food_donations ADD COLUMN prepared_at TIMESTAMP NULL;
+ALTER TABLE food_donations ADD COLUMN expires_at TIMESTAMP NULL;
+ALTER TABLE food_donations ADD COLUMN storage_conditions VARCHAR(180) NULL;
+ALTER TABLE food_donations ADD COLUMN allergens VARCHAR(255) NULL;
+ALTER TABLE food_donations ADD COLUMN pickup_window_start TIMESTAMP NULL;
+ALTER TABLE food_donations ADD COLUMN pickup_window_end TIMESTAMP NULL;
+ALTER TABLE food_donations ADD COLUMN image_url VARCHAR(500) NULL;
+ALTER TABLE food_donations ADD COLUMN safety_declared BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE food_donations ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
 
 CREATE INDEX idx_donation_category ON food_donations(category);
 CREATE INDEX idx_donation_city ON food_donations(city);
 
 -- Extend donation_requests with lifecycle fields
-ALTER TABLE donation_requests
-  ADD COLUMN notes VARCHAR(500) NULL AFTER status,
-  ADD COLUMN rejection_reason VARCHAR(500) NULL AFTER notes,
-  ADD COLUMN received_confirmed_at TIMESTAMP NULL AFTER rejection_reason,
-  ADD COLUMN inspection_notes VARCHAR(500) NULL AFTER received_confirmed_at,
-  ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at;
+ALTER TABLE donation_requests ADD COLUMN notes VARCHAR(500) NULL;
+ALTER TABLE donation_requests ADD COLUMN rejection_reason VARCHAR(500) NULL;
+ALTER TABLE donation_requests ADD COLUMN received_confirmed_at TIMESTAMP NULL;
+ALTER TABLE donation_requests ADD COLUMN inspection_notes VARCHAR(500) NULL;
+ALTER TABLE donation_requests ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
 
 CREATE INDEX idx_request_donation ON donation_requests(donation_id);
 CREATE INDEX idx_request_recipient ON donation_requests(recipient_id);
